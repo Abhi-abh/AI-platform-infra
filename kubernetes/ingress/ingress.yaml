@@ -1,0 +1,75 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: frontend-ingress
+  namespace: ai-task-platform
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$1
+    nginx.ingress.kubernetes.io/ssl-redirect: "false" # Disabled for local development execution
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m" # 10MB payload limit for frontend static uploads
+    
+    # Recommended Security Annotations
+    nginx.ingress.kubernetes.io/hsts: "true" # Forces HTTP Strict Transport Security
+    nginx.ingress.kubernetes.io/hsts-max-age: "31536000" # 1 year HSTS duration
+    nginx.ingress.kubernetes.io/x-content-type-options: "nosniff" # Prevents MIME type sniffing
+    nginx.ingress.kubernetes.io/x-frame-options: "DENY" # Protects against Clickjacking attacks
+    nginx.ingress.kubernetes.io/x-xss-protection: "1; mode=block" # Stops execution of cross-site scripting
+spec:
+  tls:
+    - hosts:
+        - ai-task-platform.local
+      secretName: platform-tls-secret # Placeholder TLS secret
+  rules:
+    - host: ai-task-platform.local
+      http:
+        paths:
+          - path: /(.*)
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: backend-ingress
+  namespace: ai-task-platform
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /api/$1 # Retains the /api prefix for Express routing matching
+    nginx.ingress.kubernetes.io/ssl-redirect: "false" # Disabled for local development execution
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m" # 50MB payload limit for large tasks/payload processing
+    
+    # Recommended Security Annotations
+    nginx.ingress.kubernetes.io/hsts: "true"
+    nginx.ingress.kubernetes.io/hsts-max-age: "31536000"
+    nginx.ingress.kubernetes.io/x-content-type-options: "nosniff"
+    nginx.ingress.kubernetes.io/x-frame-options: "DENY"
+    nginx.ingress.kubernetes.io/x-xss-protection: "1; mode=block"
+    
+    # CORS Annotations
+    nginx.ingress.kubernetes.io/cors-enable: "true"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, POST, PUT, DELETE, PATCH, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "DNT,X-CustomHeader,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization,x-request-id"
+    nginx.ingress.kubernetes.io/cors-allow-credentials: "true"
+spec:
+  tls:
+    - hosts:
+        - ai-task-platform.local
+      secretName: platform-tls-secret # Placeholder TLS secret
+  rules:
+    - host: ai-task-platform.local
+      http:
+        paths:
+          - path: /api/?(.*)
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 5000

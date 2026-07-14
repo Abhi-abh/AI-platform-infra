@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-config
+  namespace: ai-task-platform
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/part-of: ai-task-platform
+data:
+  # Note: Vite loads VITE_ variables at build time, but we define them here to allow
+  # run-time configurations or entrypoint shell-script injection if desired.
+  VITE_API_URL: "http://api.ai-task-platform.local/api/v1"
+  VITE_WS_URL: "http://api.ai-task-platform.local"

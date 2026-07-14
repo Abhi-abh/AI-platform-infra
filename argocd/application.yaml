@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ai-task-platform
+  namespace: argocd # Standard namespace where Argo CD controller runs
+  labels:
+    app.kubernetes.io/name: ai-task-platform
+    app.kubernetes.io/part-of: ai-task-platform
+spec:
+  project: default
+  source:
+    repoURL: 'https://github.com/<username>/ai-task-platform-infra.git' # Repository URL placeholder
+    targetRevision: HEAD
+    path: kubernetes/ # Subfolder containing the manifests
+  destination:
+    server: 'https://kubernetes.default.svc' # Targets the local cluster where Argo CD is installed
+    namespace: ai-task-platform # App target namespace
+  syncPolicy:
+    automated:
+      prune: true # Removes resources from cluster when they are deleted from Git
+      selfHeal: true # Restores resources in cluster if modified manually (mitigates manual overrides)
+    syncOptions:
+      - CreateNamespace=true # Dynamically generates the ai-task-platform namespace if missing
+    retry:
+      limit: 5 # Tries up to 5 times if a deployment fails
+      backoff:
+        duration: 5s # Starts with 5 seconds backoff
+        factor: 2 # Double the backoff interval on each retry (5s, 10s, 20s, etc.)
+        maxDuration: 3m # Max retry backoff is capped at 3 minutes

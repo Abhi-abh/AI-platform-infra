@@ -1,0 +1,25 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: worker-scaler
+  namespace: ai-task-platform
+  labels:
+    app.kubernetes.io/name: worker-scaler
+    app.kubernetes.io/part-of: ai-task-platform
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: worker
+  pollingInterval: 30 # Polling Interval = 30 seconds
+  cooldownPeriod: 60  # Cooldown = 60 seconds
+  minReplicaCount: 1  # Minimum Replicas = 1
+  maxReplicaCount: 10 # Maximum Replicas = 10
+  triggers:
+    - type: redis
+      metadata:
+        host: redis.ai-task-platform.svc.cluster.local # Internal DNS for Redis service
+        port: "6379"
+        listName: bull:ai-tasks-queue:wait # BullMQ standard waiting queue key list
+        listLength: "5"                    # Scale threshold: target 5 tasks per pod
+        activationListLength: "1"          # Activate scaling if >= 1 task is waiting
